@@ -1,0 +1,49 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/tauricord-core",
+    "crates/tauricord-protocol",
+    "crates/tauricord-transport",
+    "crates/tauricord-proxy-client",
+    "crates/tauricord-proxy-server",
+    "crates/tauricord-storage",
+    "apps/desktop/src-tauri",
+]
+# The desktop app needs platform WebView development libraries
+# (WebView2 on Windows, WebKitGTK on Linux), so it is excluded from
+# default-members: `cargo build` / `cargo test` build the portable
+# networking stack everywhere, and the desktop app is built explicitly
+# with `cargo build -p tauricord-desktop`.
+default-members = [
+    "crates/tauricord-core",
+    "crates/tauricord-protocol",
+    "crates/tauricord-transport",
+    "crates/tauricord-proxy-client",
+    "crates/tauricord-proxy-server",
+    "crates/tauricord-storage",
+]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+authors = ["TauriCord Contributors"]
+repository = "https://github.com/tauricord/tauricord"
+
+[workspace.dependencies]
+tokio = { version = "1", features = ["rt-multi-thread", "net", "io-util", "time", "sync", "signal", "macros"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+snow = { version = "0.9", default-features = false, features = ["default-resolver"] }
+sha2 = "0.10"
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
+panic = "abort"

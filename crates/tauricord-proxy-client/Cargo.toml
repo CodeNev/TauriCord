@@ -1,0 +1,18 @@
+[package]
+name = "tauricord-proxy-client"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "TCPR client with a local SOCKS5 bridge for the WebView"
+
+[dependencies]
+tauricord-core = { path = "../tauricord-core" }
+tauricord-protocol = { path = "../tauricord-protocol" }
+tauricord-transport = { path = "../tauricord-transport" }
+tokio.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tauricord-proxy-server = { path = "../tauricord-proxy-server" }
+tokio = { workspace = true, features = ["full"] }

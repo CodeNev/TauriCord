@@ -1,0 +1,31 @@
+[package]
+name = "tauricord-desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "TauriCord desktop application (Tauri 2 + native WebView)"
+
+[lib]
+name = "tauricord_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "tauricord"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-opener = "2"
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tauricord-core = { path = "../../../crates/tauricord-core" }
+tauricord-storage = { path = "../../../crates/tauricord-storage" }
+tauricord-proxy-client = { path = "../../../crates/tauricord-proxy-client" }
+
+[target.'cfg(windows)'.dependencies]
+# WebView2 is provided by the system runtime; Tauri handles loading.

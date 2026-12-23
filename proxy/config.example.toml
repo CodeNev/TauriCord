@@ -1,0 +1,55 @@
+# TauriCord proxy server configuration.
+# Copy this file to config.toml, set a real secret, and start:
+#   tauricord-proxy --config config.toml
+# Generate a secret with:
+#   tauricord-proxy --generate-secret
+# Enter the same secret in TauriCord -> Proxy Settings.
+# A domain name is NOT required; clients may connect to the
+# server's IP address directly.
+
+[server]
+host = "0.0.0.0"
+port = 8443
+# Maximum simultaneous TauriCord clients.
+max_clients = 64
+# Maximum multiplexed TCP/UDP streams per client.
+max_streams_per_client = 512
+
+[security]
+# REQUIRED. At least 16 characters; 32+ random characters recommended.
+# The server refuses to start with the placeholder below.
+secret = "CHANGE_THIS_SECRET"
+
+# By default the proxy only forwards TCP to Discord-owned hostnames,
+# so it cannot be used as a general-purpose open proxy. Patterns
+# like "*.discord.com" match the domain and all subdomains.
+allowed_hosts = [
+  "*.discord.com",
+  "discord.com",
+  "*.discord.gg",
+  "discord.gg",
+  "*.discord.media",
+  "*.discordapp.com",
+  "*.discordapp.net",
+  "*.discordcdn.com",
+]
+
+# Set to true only if you intentionally want a general-purpose proxy
+# for clients that know the secret. Not recommended.
+allow_all_destinations = false
+
+# Discord voice/video media endpoints are addressed by IP, so UDP
+# datagrams to IP destinations are allowed inside this port range.
+# Tighten the range if your deployment allows it.
+allow_udp_ip_destinations = true
+udp_port_min = 1024
+udp_port_max = 65535
+
+[transport]
+protocol = "TCPR"
+# TCPR is always encrypted (Noise protocol). This cannot be disabled.
+encryption = true
+
+[logging]
+# trace | debug | info | warn | error
+level = "info"

@@ -1,0 +1,9 @@
+[package]
+name = "tauricord-protocol"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "TCPR (TauriCord Proxy Protocol) wire framing"
+
+[dependencies]
+thiserror.workspace = true

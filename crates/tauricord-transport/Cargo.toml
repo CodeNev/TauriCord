@@ -1,0 +1,17 @@
+[package]
+name = "tauricord-transport"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Encrypted, multiplexed TCPR transport (Noise NNpsk0)"
+
+[dependencies]
+tauricord-protocol = { path = "../tauricord-protocol" }
+tokio.workspace = true
+snow.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["full"] }
