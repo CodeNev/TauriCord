@@ -52,6 +52,18 @@
     <svg class="titlebar-crab"><use href="#i-crab"/></svg>
     <span data-tauri-drag-region>TauriCord</span>
   </div>
+  <div class="titlebar-actions">
+    <button id="titlebar-discord" class="titlebar-btn" title="Discord">
+      <svg><use href="#i-hash"/></svg><span>Discord</span>
+    </button>
+    <button id="titlebar-proxy" class="titlebar-btn titlebar-proxy" title="Proxy connection">
+      <svg><use href="#i-shield"/></svg><span id="titlebar-proxy-label">Proxy</span>
+      <span id="titlebar-proxy-dot" class="titlebar-dot"></span>
+    </button>
+    <button id="titlebar-settings" class="titlebar-btn" title="Client Settings">
+      <svg><use href="#i-gear"/></svg>
+    </button>
+  </div>
   <div class="window-controls">
     <button id="win-min" title="Minimize"><svg><use href="#i-minus"/></svg></button>
     <button id="win-max" title="Maximize"><svg><use href="#i-square"/></svg></button>
@@ -105,7 +117,7 @@
       <button class="channel" data-page="about"><svg><use href="#i-info"/></svg>about</button>
       <div class="sidebar-note">
         Client settings live here. Discord's own settings stay inside
-        the Discord window — the two are fully separate.
+        Discord — the two are fully separate.
       </div>
     </div>
     <div class="user-panel">
@@ -126,12 +138,13 @@
     <section id="page-discord" class="page active">
       <div class="page-header"><svg><use href="#i-hash"/></svg><h1>discord</h1></div>
       <div class="page-body">
-        <p class="lead">The official Discord web application, loaded in the native WebView.
-        Your login session and cache persist between launches for fast warm starts.</p>
+        <p class="lead">Discord lives right here in the main client — all your servers,
+        channels, and chats. Log in once; your session is saved, so closing and
+        reopening TauriCord brings Discord back signed in.</p>
         <div class="card">
           <div class="row between">
             <div>
-              <div class="card-title">Discord window</div>
+              <div class="card-title">Discord</div>
               <div id="discord-state" class="muted">Checking…</div>
             </div>
             <div class="row">
@@ -168,7 +181,7 @@
           <p class="muted">Paste a <code>tcpr://proxy?server=…&amp;port=…&amp;secret=…</code> link,
           like a Telegram proxy link. Anyone with the link can use that proxy — share carefully.</p>
           <div class="row">
-            <input id="import-link" class="text-input grow" type="text" placeholder="tcpr://proxy?server=proxy.example.com&port=8443&secret=…" spellcheck="false" />
+            <input id="import-link" class="text-input grow" type="text" placeholder="tcpr://proxy?server=proxy.example.com&port=28443&secret=…" spellcheck="false" />
             <button id="import-btn" class="btn-primary">Import</button>
           </div>
           <div id="import-message" class="muted small"></div>
@@ -236,7 +249,7 @@
       <div class="page-header"><svg><use href="#i-gear"/></svg><h1>client-settings</h1></div>
       <div class="page-body">
         <p class="lead">These settings belong to the TauriCord client only.
-        Discord account settings are separate and live inside the Discord window.</p>
+        Discord account settings are separate and live inside Discord itself.</p>
         <div class="card">
           <div class="card-title">Appearance</div>
           <div class="grid">
@@ -255,6 +268,30 @@
           <div id="font-preview" class="font-preview">TauriCord — the quick brown fox jumps over the lazy dog 0123456789</div>
         </div>
         <div class="card">
+          <div class="card-title">Free client extras</div>
+          <p class="muted">Client-side features that are free here: custom client themes,
+          Discord zoom, always-on-top, embedded fonts. Account features that Discord
+          enforces on its servers (Nitro upload size, animated avatar, emoji anywhere,
+          profile effects others see, stream quality) cannot be unlocked by any client.</p>
+          <div class="grid">
+            <label>Client theme
+              <select id="client-theme">
+                <option value="discord">Discord (default)</option>
+                <option value="midnight">Midnight</option>
+                <option value="amoled">AMOLED black</option>
+                <option value="light">Light</option>
+              </select>
+            </label>
+            <label>Discord zoom: <span id="zoom-label">100</span>%
+              <input id="discord-zoom" type="range" min="50" max="200" step="5" value="100" />
+            </label>
+          </div>
+          <label class="check">
+            <input type="checkbox" id="always-on-top" />
+            Keep TauriCord always on top
+          </label>
+        </div>
+        <div class="card">
           <div class="card-title">Startup &amp; network</div>
           <label class="check">
             <input type="checkbox" id="settings-open-on-start" />
@@ -262,7 +299,7 @@
           </label>
           <div class="grid">
             <label>Local bridge port (127.0.0.1)
-              <input id="bridge-port" type="number" min="0" max="65535" value="10808" />
+              <input id="bridge-port" type="number" min="0" max="65535" value="21080" />
             </label>
           </div>
           <div class="row" style="margin-top:12px">
@@ -333,7 +370,7 @@
         <input id="form-address" class="text-input" type="text" placeholder="proxy.example.com or 203.0.113.7" spellcheck="false" />
       </label>
       <label>Port
-        <input id="form-port" class="text-input" type="number" min="1" max="65535" value="8443" />
+        <input id="form-port" class="text-input" type="number" min="1" max="65535" value="28443" />
       </label>
       <label>Protocol
         <select id="form-protocol"><option value="tcpr">TCPR (encrypted)</option></select>

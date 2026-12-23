@@ -106,7 +106,7 @@ impl Default for ServerSection {
     fn default() -> Self {
         Self {
             host: "0.0.0.0".into(),
-            port: 8443,
+            port: 28443,
             max_clients: 64,
             max_streams_per_client: 512,
         }
@@ -616,10 +616,10 @@ mod tests {
         let cfg = Config::from_toml_str("[security]\nsecret = \"short\"\n");
         assert!(cfg.is_err());
         let cfg = Config::from_toml_str(
-            "[server]\nhost = \"0.0.0.0\"\nport = 8443\n[security]\nsecret = \"a-very-long-random-secret-value\"\n[transport]\nprotocol = \"TCPR\"\nencryption = true\n",
+            "[server]\nhost = \"0.0.0.0\"\nport = 28443\n[security]\nsecret = \"a-very-long-random-secret-value\"\n[transport]\nprotocol = \"TCPR\"\nencryption = true\n",
         )
         .unwrap();
-        assert_eq!(cfg.server.port, 8443);
+        assert_eq!(cfg.server.port, 28443);
     }
 
     #[test]

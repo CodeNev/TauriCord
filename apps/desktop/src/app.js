@@ -41,7 +41,7 @@ function parseProxyLink(link) {
     id: newId(),
     name: params.get("name") || params.get("server") || "",
     address: params.get("server") || params.get("host") || "",
-    port: Number(params.get("port")) || 8443,
+    port: Number(params.get("port")) || 28443,
     secret: params.get("secret") || "",
     protocol: "tcpr",
     auto_reconnect: true,
@@ -59,6 +59,9 @@ function gotoPage(page) {
     n.classList.toggle("active", n.dataset.page === page));
   document.querySelectorAll(".page").forEach((p) =>
     p.classList.toggle("active", p.id === `page-${page}`));
+  // Discord is embedded in this same window: show it on the Discord
+  // page, hide it so shell pages (proxy, settings, ...) are visible.
+  invoke("set_discord_visible", { visible: page === "discord" }).catch(() => {});
   refresh();
 }
 document.querySelectorAll("[data-page]").forEach((el) =>
@@ -67,6 +70,9 @@ document.querySelectorAll("[data-goto]").forEach((el) =>
   el.addEventListener("click", () => gotoPage(el.dataset.goto)));
 
 // ---- window controls ---------------------------------------------------
+$("titlebar-discord").addEventListener("click", () => gotoPage("discord"));
+$("titlebar-proxy").addEventListener("click", () => gotoPage("proxy"));
+$("titlebar-settings").addEventListener("click", () => gotoPage("settings"));
 $("win-min").addEventListener("click", () => invoke("window_minimize"));
 $("win-max").addEventListener("click", () => invoke("window_toggle_maximize"));
 $("win-close").addEventListener("click", () => invoke("window_close"));
@@ -88,10 +94,12 @@ function applyFont() {
 $("font-family").addEventListener("change", () => {
   settings.font_family = $("font-family").value;
   applyFont();
+  applyExtras();
 });
 $("font-size").addEventListener("input", () => {
   settings.font_size = Number($("font-size").value);
   applyFont();
+  applyExtras();
 });
 
 // ---- settings persistence --------------------------------------------------
@@ -205,7 +213,7 @@ $("panel-connect").addEventListener("click", async () => {
     $("panel-message").textContent = message;
     renderProxies();
     refresh();
-    setTimeout(closeProxyPanel, 650);
+    setTimeout(() => { closeProxyPanel(); gotoPage("discord"); }, 650);
   } catch (error) {
     $("panel-message").textContent = `Error: ${error}`;
   }
@@ -274,7 +282,7 @@ function openProxyForm(entry) {
   $("form-title").textContent = entry ? "Edit proxy" : "Add proxy";
   $("form-name").value = entry?.name || "";
   $("form-address").value = entry?.address || "";
-  $("form-port").value = entry?.port || 8443;
+  $("form-port").value = entry?.port || 28443;
   $("form-secret").value = entry?.secret || "";
   $("form-reconnect").checked = entry?.auto_reconnect !== false;
   $("form-message").textContent = "";
@@ -289,7 +297,7 @@ function readProxyForm() {
     id: editingProxyId || newId(),
     name: $("form-name").value.trim(),
     address: $("form-address").value.trim(),
-    port: Number($("form-port").value) || 8443,
+    port: Number($("form-port").value) || 28443,
     secret: $("form-secret").value,
     protocol: "tcpr",
     auto_reconnect: $("form-reconnect").checked,
@@ -376,8 +384,32 @@ for (const id of ["open-on-start", "settings-open-on-start"]) {
     await persist(null);
   });
 }
+function applyExtras() {
+  document.body.dataset.theme = settings.client_theme || "discord";
+  $("client-theme").value = settings.client_theme || "discord";
+  $("discord-zoom").value = Math.round((settings.discord_zoom || 1) * 100);
+  $("zoom-label").textContent = Math.round((settings.discord_zoom || 1) * 100);
+  $("always-on-top").checked = !!settings.always_on_top;
+  invoke("apply_client_extras", { discordZoom: settings.discord_zoom || 1, alwaysOnTop: !!settings.always_on_top }).catch(() => {});
+}
+$("client-theme").addEventListener("change", async () => {
+  settings.client_theme = $("client-theme").value;
+  applyExtras();
+  await persist(null);
+});
+$("discord-zoom").addEventListener("input", () => {
+  settings.discord_zoom = Number($("discord-zoom").value) / 100;
+  $("zoom-label").textContent = $("discord-zoom").value;
+  invoke("apply_client_extras", { discordZoom: settings.discord_zoom || 1, alwaysOnTop: !!settings.always_on_top }).catch(() => {});
+});
+$("discord-zoom").addEventListener("change", () => persist(null));
+$("always-on-top").addEventListener("change", async () => {
+  settings.always_on_top = $("always-on-top").checked;
+  applyExtras();
+  await persist(null);
+});
 $("save-client-settings").addEventListener("click", async () => {
-  settings.bridge_port = Number($("bridge-port").value) || 10808;
+  settings.bridge_port = Number($("bridge-port").value) || 21080;
   await persist($("settings-message"));
 });
 $("clear-cache").addEventListener("click", async () => {
@@ -393,8 +425,8 @@ async function refresh() {
   try {
     status = await invoke("get_status");
     $("discord-state").textContent = status.discord_open
-      ? "Discord is open in its own window."
-      : "Discord is not open yet.";
+      ? "Discord is loaded inside this client. Your session is saved."
+      : "Discord is loading inside this client…";
     $("connection-summary").textContent = status.proxy_enabled
       ? `TCPR proxy — ${status.active_proxy_name || ""} · ${status.bridge_status}`
       : "Direct connection. Add a proxy in the proxy channel to route Discord through your own server.";
@@ -412,6 +444,10 @@ async function refresh() {
       ? `${status.active_proxy_name || "Proxy"} · ${status.bridge_status}`
       : "Direct connection";
     $("rail-proxy-dot").classList.toggle("hidden", !connected);
+    $("titlebar-proxy-dot").className = `titlebar-dot ${connected ? "on" : status.proxy_enabled ? "warn" : ""}`;
+    $("titlebar-proxy-label").textContent = status.proxy_enabled
+      ? (status.active_proxy_name || "Proxy")
+      : "Proxy";
     const badge = $("channel-proxy-badge");
     badge.classList.toggle("hidden", !settings.proxies?.length);
     badge.textContent = settings.proxies?.length || "";
@@ -433,9 +469,10 @@ async function refresh() {
   settings = await invoke("get_settings");
   settings.proxies = settings.proxies || [];
   applyFont();
+  applyExtras();
   $("open-on-start").checked = settings.open_discord_on_start;
   $("settings-open-on-start").checked = settings.open_discord_on_start;
-  $("bridge-port").value = settings.bridge_port || 10808;
+  $("bridge-port").value = settings.bridge_port || 21080;
   renderProxies();
   const startPage = location.hash.slice(1);
   if (startPage && $(`page-${startPage}`)) gotoPage(startPage);

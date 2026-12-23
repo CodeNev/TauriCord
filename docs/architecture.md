@@ -43,7 +43,7 @@ so no re-login is needed.
 ### Networking path
 
 The WebView is pointed at a loopback SOCKS5 bridge
-(`socks5://127.0.0.1:10808` by default, Tauri/wry `proxy_url`).
+(`socks5://127.0.0.1:21080` by default, Tauri/wry `proxy_url`).
 The bridge converts each SOCKS5 CONNECT / UDP ASSOCIATE into a
 multiplexed stream over the single encrypted TCPR session to the
 user's proxy server, which dials Discord with ordinary TCP/UDP.

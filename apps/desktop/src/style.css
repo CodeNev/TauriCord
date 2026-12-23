@@ -310,3 +310,31 @@ input[type="range"] { accent-color: var(--blurple); width: 100%; }
   .grid { grid-template-columns: 1fr; }
   .grid .span2 { grid-column: span 1; }
 }
+
+.titlebar-actions { display: flex; align-items: center; gap: 6px; margin-left: auto; margin-right: 8px; -webkit-app-region: no-drag; }
+.titlebar-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 24px; padding: 0 10px; border: 0; border-radius: 4px;
+  background: transparent; color: var(--muted); font-size: 12.5px; font-weight: 600; cursor: pointer;
+}
+.titlebar-btn svg { width: 15px; height: 15px; }
+.titlebar-btn:hover { background: var(--hover); color: var(--header); }
+.titlebar-proxy { background: var(--blurple); color: #fff; }
+.titlebar-proxy:hover { background: var(--blurple-hover); color: #fff; }
+.titlebar-dot { width: 8px; height: 8px; border-radius: 50%; background: #80848e; }
+.titlebar-dot.on { background: var(--green); }
+.titlebar-dot.warn { background: var(--yellow); }
+
+/* Smooth, Discord-like motion */
+.page.active { animation: page-in .18s ease; }
+@keyframes page-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.channel, .icon-btn, .titlebar-btn, .btn-primary, .btn-secondary, .btn-danger { transition: background .12s ease, color .12s ease, transform .08s ease; }
+.btn-primary:active, .btn-secondary:active, .proxy-row:active { transform: scale(.985); }
+.proxy-row { transition: background .12s ease, transform .08s ease, box-shadow .12s ease; }
+.card { transition: background .15s ease; }
+.rail-icon { will-change: border-radius; }
+::-webkit-scrollbar-thumb:hover { background: #111214; }
+
+body[data-theme="midnight"] { --rail:#11131a; --sidebar:#171a26; --sidebar-dark:#12141f; --main:#1b1f2e; --card:#171a26; --input:#0e1017; }
+body[data-theme="amoled"] { --rail:#000; --sidebar:#0a0a0a; --sidebar-dark:#050505; --main:#000; --card:#0d0d0d; --input:#000; }
+body[data-theme="light"] { --rail:#e3e5e8; --sidebar:#f2f3f5; --sidebar-dark:#ebedef; --main:#fff; --card:#f2f3f5; --input:#e3e5e8; --text:#313338; --header:#060607; --muted:#5c5e66; --hover:rgba(106,116,128,.12); --active:rgba(106,116,128,.24); }

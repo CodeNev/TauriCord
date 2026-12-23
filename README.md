@@ -7,7 +7,7 @@ TauriCord loads the **official Discord web application** in your operating syste
 Its second half is **TCPR (TauriCord Proxy Protocol)**: a dedicated, encrypted proxy you deploy on your own VPS and connect to directly from TauriCord — the same idea as a Telegram MTProto proxy, built for Discord traffic (HTTPS, secure WebSocket, and UDP voice media).
 
 ![TauriCord shell](docs/screenshots/tauricord-shell.png)
-*The TauriCord shell — Discord-style rail, channel sidebar, and user panel, with a custom in-app titlebar. Discord itself opens in its own window as the official web application.*
+*The TauriCord shell — Discord-style rail, channel sidebar, and user panel, with a custom in-app titlebar. Discord is embedded inside the same window, below the titlebar — one client, no second window.*
 
 ## Why TauriCord
 
@@ -20,7 +20,7 @@ Its second half is **TCPR (TauriCord Proxy Protocol)**: a dedicated, encrypted p
 ## Features
 
 - Official Discord web app in a native window, session and cache persistent across launches
-- Discord-style native shell: server rail, channel sidebar, user panel, custom in-app titlebar with minimize/maximize/close, SVG icons only (no emoji), red crab **RT** logo
+- One-window Discord-style client: Discord fills the window below a custom titlebar with a proxy button in the top corner (live status), client-settings button, and minimize/maximize/close; shell pages (proxy list, settings, network, performance) open in the same window; SVG icons only (no emoji), red crab **RT** logo
 - Telegram-style proxy experience: saved proxy list with authenticated ping per proxy, tap a proxy to open its connect panel, **Ping all** with fastest-first sorting, add/edit/delete, and shareable `tcpr://proxy?server=…&port=…&secret=…` links with one-paste import
 - Client settings are fully separate from Discord's own settings; embedded adjustable fonts (Inter, Vazirmatn, JetBrains Mono — no system font) with size control
 - Standalone `tauricord-proxy` server: encrypted Noise-protocol transport, multiplexed TCP streams + UDP associations, concurrent clients, connection/stream limits, keepalive, health logging, graceful shutdown, TOML configuration
@@ -45,7 +45,7 @@ Its second half is **TCPR (TauriCord Proxy Protocol)**: a dedicated, encrypted p
 TauriCord shell (main window)
         |
 Discord window (official web app, persistent WebView profile)
-        |  socks5://127.0.0.1:10808   (only when proxy enabled)
+        |  socks5://127.0.0.1:21080   (only when proxy enabled)
 Loopback SOCKS5 bridge  ->  TCPR session (Noise-encrypted, multiplexed)
         |
 tauricord-proxy on your VPS  ->  Discord infrastructure (TCP/UDP)
@@ -82,7 +82,7 @@ chmod +x tauricord-proxy
 ./tauricord-proxy --generate-secret     # copy the output
 cp config.example.toml config.toml
 nano config.toml                       # paste the secret
-sudo ufw allow 8443/tcp                # open the port
+sudo ufw allow 28443/tcp                # open the port
 ./tauricord-proxy --config config.toml
 ```
 
@@ -93,7 +93,7 @@ A systemd unit and hardening notes are in [docs/installation.md](docs/installati
 Full step-by-step tutorial: [docs/proxy-server-installation.md](docs/proxy-server-installation.md).
 
 In TauriCord, open the **proxy** channel, click **Add proxy**, and enter a name, your
-server IP (or domain), port `8443`, protocol **TCPR**, and the secret from `config.toml`.
+server IP (or domain), port `28443`, protocol **TCPR**, and the secret from `config.toml`.
 **Test** performs a real authenticated handshake and reports latency. Save it, then tap the
 proxy in the list and press **Connect to proxy** in the panel — exactly like Telegram.
 **Copy link** in the panel creates a shareable
@@ -105,7 +105,7 @@ proxy in the list and press **Connect to proxy** in the panel — exactly like T
 ```toml
 [server]
 host = "0.0.0.0"
-port = 8443
+port = 28443
 max_clients = 64
 max_streams_per_client = 512
 
@@ -193,7 +193,7 @@ Desktop startup/RAM comparisons against the official Discord client must be meas
 - **Server refuses to start** — the secret is still the placeholder or under 16 characters. Generate one with `tauricord-proxy --generate-secret`.
 - **Discord loads but voice does not connect** — ensure UDP is not blocked between the VPS and Discord, and that `allow_udp_ip_destinations` is enabled with a port range covering Discord's media ports.
 - **Login loop or blank Discord window** — clear the WebView profile from Performance → *Clear cache & Discord session*, then log in again.
-- **Bridge port already in use** — another app holds `127.0.0.1:10808`. Close it, or change `bridge_port` in the settings file shown on the Performance page.
+- **Bridge port already in use** — another app holds `127.0.0.1:21080`. Close it, or change `bridge_port` in the settings file shown on the Performance page.
 
 ## Contributing
 

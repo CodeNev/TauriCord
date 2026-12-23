@@ -1,23 +1,28 @@
 //! TauriCord desktop application.
 //!
-//! Two windows:
-//! * `main` — the native TauriCord shell (Discord launcher, Network,
-//!   Proxy Settings, Performance, About), plain HTML/CSS/JS with no
-//!   framework, served from the app bundle.
-//! * `discord` — the official Discord web application
-//!   (https://discord.com/app) in the system WebView (WebView2 on
-//!   Windows, WebKitGTK on Linux), with a persistent data directory
-//!   so login sessions and the HTTP cache survive restarts. Discord's
-//!   code is never modified, injected into, or proxied at the TLS
-//!   layer; when the TCPR proxy is enabled the WebView simply uses
-//!   TauriCord's loopback SOCKS5 bridge as its proxy.
+//! One window, one client. The official Discord web application
+//! (https://discord.com/app) is embedded as a child webview inside
+//! the single TauriCord window, below the custom titlebar, so chats
+//! live in the main client — there is no second Discord window.
+//! A persistent data directory keeps the login session and HTTP
+//! cache across restarts: log in once, close, reopen, and Discord
+//! comes back signed in. The shell pages (proxy list, client
+//! settings, network, performance) hide the Discord child webview
+//! while they are open. Discord's code is never modified, injected
+//! into, or proxied at the TLS layer; when the TCPR proxy is
+//! enabled the WebView simply uses TauriCord's loopback SOCKS5
+//! bridge as its proxy.
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex as StdMutex};
 use std::time::Instant;
 
 use serde::Serialize;
-use tauri::{AppHandle, Manager, State, WebviewUrl, WebviewWindowBuilder};
+use tauri::webview::WebviewBuilder;
+use tauri::{AppHandle, LogicalPosition, LogicalSize, Manager, State, WebviewUrl, WindowEvent};
+
+/// Height of the custom in-app titlebar; Discord fills the rest.
+const TITLEBAR_HEIGHT: f64 = 32.0;
 use tauricord_core::{ProxyEntry, Settings, DISCORD_URL};
 use tauricord_proxy_client::{start_bridge, test_connection, Bridge};
 use tauricord_storage::SettingsStore;
@@ -93,34 +98,63 @@ async fn restart_bridge(state: &AppState) -> Result<String, String> {
     }
 }
 
+fn discord_bounds(app: &AppHandle) -> (LogicalPosition<f64>, LogicalSize<f64>) {
+    let (width, height) = app
+        .get_window("main")
+        .and_then(|window| {
+            let size = window.inner_size().ok()?;
+            let scale = window.scale_factor().unwrap_or(1.0);
+            Some((size.width as f64 / scale, size.height as f64 / scale))
+        })
+        .unwrap_or((1180.0, 760.0));
+    (
+        LogicalPosition::new(0.0, TITLEBAR_HEIGHT),
+        LogicalSize::new(width, (height - TITLEBAR_HEIGHT).max(100.0)),
+    )
+}
+
+/// Embed (or reveal) Discord inside the single main window.
 fn open_discord_window(
     app: &AppHandle,
     state: &AppState,
     proxy_url: Option<String>,
 ) -> Result<(), String> {
-    if let Some(window) = app.get_webview_window("discord") {
-        let _ = window.show();
-        let _ = window.set_focus();
+    let (position, size) = discord_bounds(app);
+    if let Some(webview) = app.get_webview("discord") {
+        let _ = webview.set_position(position);
+        let _ = webview.set_size(size);
+        let _ = webview.show();
+        let _ = webview.set_focus();
         return Ok(());
     }
+    let window = app
+        .get_window("main")
+        .ok_or_else(|| "main window not found".to_string())?;
     let url: tauri::Url = DISCORD_URL
         .parse()
         .map_err(|e| format!("bad Discord URL: {e}"))?;
-    let mut builder = WebviewWindowBuilder::new(app, "discord", WebviewUrl::External(url))
-        .title("TauriCord — Discord")
-        .inner_size(1280.0, 800.0)
-        .min_inner_size(720.0, 480.0)
-        .center()
-        // Persistent profile: cookies/session + HTTP cache live here
-        // and are reused on every launch, which is what makes warm
-        // starts fast. Nothing here touches Discord's own code.
+    // Persistent profile: cookies/session + HTTP cache live here
+    // and are reused on every launch, which is what keeps the user
+    // signed in and makes warm starts fast. Nothing here touches
+    // Discord's own code.
+    let mut builder = WebviewBuilder::new("discord", WebviewUrl::External(url))
         .data_directory(state.webview_dir.clone());
     if let Some(proxy) = proxy_url {
         let parsed: tauri::Url = proxy.parse().map_err(|e| format!("bad proxy URL: {e}"))?;
         builder = builder.proxy_url(parsed);
     }
-    builder.build().map_err(|e| e.to_string())?;
+    let webview = window
+        .add_child(builder, position, size)
+        .map_err(|e| e.to_string())?;
+    let zoom = state.settings.lock().unwrap().discord_zoom;
+    let _ = webview.set_zoom(zoom);
     Ok(())
+}
+
+fn close_discord_webview(app: &AppHandle) {
+    if let Some(webview) = app.get_webview("discord") {
+        let _ = webview.close();
+    }
 }
 
 async fn current_proxy_url(state: &AppState) -> Option<String> {
@@ -155,14 +189,13 @@ async fn save_settings(
     // The WebView proxy is fixed at window creation, so switching
     // between direct and proxied recreates the Discord window. The
     // persistent profile keeps the login session and cache.
-    if app.get_webview_window("discord").is_some() {
-        if let Some(window) = app.get_webview_window("discord") {
-            let _ = window.close();
-        }
+    if app.get_webview("discord").is_some() {
+        close_discord_webview(&app);
+        tokio::time::sleep(std::time::Duration::from_millis(350)).await;
         let proxy_url = current_proxy_url(state).await;
         open_discord_window(&app, state, proxy_url)?;
         return Ok(format!(
-            "{message} Discord window reopened with the new network settings."
+            "{message} Discord reloaded with the new network settings."
         ));
     }
     Ok(message)
@@ -224,14 +257,13 @@ async fn ping_all_proxies(settings: Settings) -> Vec<PingResult> {
 
 async fn apply_and_reopen(app: &AppHandle, state: &AppState) -> Result<String, String> {
     let message = restart_bridge(state).await?;
-    if app.get_webview_window("discord").is_some() {
-        if let Some(window) = app.get_webview_window("discord") {
-            let _ = window.close();
-        }
+    if app.get_webview("discord").is_some() {
+        close_discord_webview(app);
+        tokio::time::sleep(std::time::Duration::from_millis(350)).await;
         let proxy_url = current_proxy_url(state).await;
         open_discord_window(app, state, proxy_url)?;
         return Ok(format!(
-            "{message} Discord window reopened with the new network settings."
+            "{message} Discord reloaded with the new network settings."
         ));
     }
     Ok(message)
@@ -279,6 +311,17 @@ async fn disconnect_proxy(
         state.store.save(&settings).map_err(|e| e.to_string())?;
     }
     apply_and_reopen(&app, state).await
+}
+
+/// Free client extras: Discord zoom + always-on-top, applied live.
+#[tauri::command]
+fn apply_client_extras(app: AppHandle, discord_zoom: f64, always_on_top: bool) {
+    if let Some(webview) = app.get_webview("discord") {
+        let _ = webview.set_zoom(discord_zoom.clamp(0.5, 2.0));
+    }
+    if let Some(window) = app.get_window("main") {
+        let _ = window.set_always_on_top(always_on_top);
+    }
 }
 
 #[tauri::command]
@@ -350,7 +393,7 @@ async fn get_status(
         bytes_received: stats.1,
         frames_sent: stats.2,
         frames_received: stats.3,
-        discord_open: app.get_webview_window("discord").is_some(),
+        discord_open: app.get_webview("discord").is_some(),
     })
 }
 
@@ -373,9 +416,33 @@ async fn open_discord(app: AppHandle, state: State<'_, Arc<AppState>>) -> Result
 
 #[tauri::command]
 fn close_discord(app: AppHandle) {
-    if let Some(window) = app.get_webview_window("discord") {
-        let _ = window.close();
+    if let Some(webview) = app.get_webview("discord") {
+        let _ = webview.hide();
     }
+}
+
+/// Show Discord (true) or reveal the shell pages underneath (false).
+#[tauri::command]
+async fn set_discord_visible(
+    app: AppHandle,
+    state: State<'_, Arc<AppState>>,
+    visible: bool,
+) -> Result<(), String> {
+    let state = state.inner().clone();
+    if visible {
+        if app.get_webview("discord").is_none() {
+            let proxy_url = current_proxy_url(&state).await;
+            open_discord_window(&app, &state, proxy_url)?;
+        } else if let Some(webview) = app.get_webview("discord") {
+            let (position, size) = discord_bounds(&app);
+            let _ = webview.set_position(position);
+            let _ = webview.set_size(size);
+            let _ = webview.show();
+        }
+    } else if let Some(webview) = app.get_webview("discord") {
+        let _ = webview.hide();
+    }
+    Ok(())
 }
 
 #[tauri::command]
@@ -404,8 +471,8 @@ async fn clear_webview_profile(
 ) -> Result<String, String> {
     let state = state.inner().clone();
     let state = &state;
-    if let Some(window) = app.get_webview_window("discord") {
-        let _ = window.close();
+    if app.get_webview("discord").is_some() {
+        close_discord_webview(&app);
         // Give WebView2/WebKit a moment to release file locks.
         tokio::time::sleep(std::time::Duration::from_millis(600)).await;
     }
@@ -456,6 +523,18 @@ pub fn run() {
             }
             Ok(())
         })
+        .on_window_event(|window, event| {
+            if window.label() == "main" {
+                if let WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } = event {
+                    let app = window.app_handle().clone();
+                    if let Some(webview) = app.get_webview("discord") {
+                        let (position, size) = discord_bounds(&app);
+                        let _ = webview.set_position(position);
+                        let _ = webview.set_size(size);
+                    }
+                }
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             get_settings,
             save_settings,
@@ -464,12 +543,14 @@ pub fn run() {
             ping_all_proxies,
             connect_proxy,
             disconnect_proxy,
+            apply_client_extras,
             window_minimize,
             window_toggle_maximize,
             window_close,
             get_status,
             open_discord,
             close_discord,
+            set_discord_visible,
             get_performance,
             clear_webview_profile
         ])

@@ -5,7 +5,7 @@
 //! carries everything needed to connect.
 //!
 //! ```text
-//! tcpr://proxy?server=proxy.example.com&port=8443&secret=SECRET&name=My%20Server
+//! tcpr://proxy?server=proxy.example.com&port=28443&secret=SECRET&name=My%20Server
 //! ```
 //!
 //! Anyone holding the link holds the secret, so links must be
@@ -15,10 +15,11 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 pub const DISCORD_URL: &str = "https://discord.com/app";
-pub const DEFAULT_PROXY_PORT: u16 = 8443;
+/// TauriCord dedicated TCPR port (proxy server + client default).
+pub const DEFAULT_PROXY_PORT: u16 = 28443;
 /// Local SOCKS5 bridge port used between the WebView and the TCPR
 /// client. Bound to 127.0.0.1 only.
-pub const DEFAULT_BRIDGE_PORT: u16 = 10808;
+pub const DEFAULT_BRIDGE_PORT: u16 = 21080;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
@@ -212,6 +213,12 @@ pub struct Settings {
     pub font_family: FontFamily,
     /// Client UI font size in px (12..=20).
     pub font_size: u8,
+    /// Free client theme: "discord" | "midnight" | "amoled" | "light".
+    pub client_theme: String,
+    /// Discord webview zoom (0.5..=2.0).
+    pub discord_zoom: f64,
+    /// Keep the client window always on top.
+    pub always_on_top: bool,
 }
 
 impl Default for Settings {
@@ -225,6 +232,9 @@ impl Default for Settings {
             open_discord_on_start: true,
             font_family: FontFamily::Inter,
             font_size: 15,
+            client_theme: "discord".into(),
+            discord_zoom: 1.0,
+            always_on_top: false,
         }
     }
 }
@@ -251,6 +261,7 @@ impl Settings {
             self.active_proxy_id = self.proxies.first().map(|p| p.id.clone());
         }
         self.font_size = self.font_size.clamp(12, 20);
+        self.discord_zoom = self.discord_zoom.clamp(0.5, 2.0);
         // Keep the legacy mirror in sync for downgrade safety.
         if let Some(active) = self.active_proxy() {
             self.proxy = ProxySettings {
@@ -356,17 +367,17 @@ mod tests {
     fn endpoints() {
         assert_eq!(
             entry("proxy.example.com", "x").endpoint(),
-            "proxy.example.com:8443"
+            "proxy.example.com:28443"
         );
-        assert_eq!(entry("203.0.113.7", "x").endpoint(), "203.0.113.7:8443");
-        assert_eq!(entry("2001:db8::1", "x").endpoint(), "[2001:db8::1]:8443");
+        assert_eq!(entry("203.0.113.7", "x").endpoint(), "203.0.113.7:28443");
+        assert_eq!(entry("2001:db8::1", "x").endpoint(), "[2001:db8::1]:28443");
     }
 
     #[test]
     fn proxy_link_roundtrip() {
         let original = entry("proxy.example.com", "s3cr3t value/with+special=chars");
         let link = original.to_link();
-        assert!(link.starts_with("tcpr://proxy?server=proxy.example.com&port=8443&secret="));
+        assert!(link.starts_with("tcpr://proxy?server=proxy.example.com&port=28443&secret="));
         let parsed = ProxyEntry::from_link(&link).unwrap();
         assert_eq!(parsed.address, original.address);
         assert_eq!(parsed.port, original.port);
@@ -381,7 +392,7 @@ mod tests {
         let mut settings = Settings::default();
         settings.proxy.enabled = true;
         settings.proxy.address = "203.0.113.7".into();
-        settings.proxy.port = 8443;
+        settings.proxy.port = 28443;
         settings.proxy.secret = "a-long-enough-secret".into();
         let settings = settings.normalized();
         assert_eq!(settings.proxies.len(), 1);

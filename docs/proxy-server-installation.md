@@ -11,7 +11,7 @@ that TauriCord can connect to, and shows how to share it with a
 - The `tauricord-proxy` binary for your platform from the release
   page (`tauricord-proxy-linux-x86_64.tar.gz` or
   `tauricord-proxy-windows-x86_64.zip`).
-- One open TCP port (default `8443`). **No domain name is
+- One open TCP port (default `28443`). **No domain name is
   required** — clients can connect to the server's IP address.
 
 ## Step 1 — Put the binary on the server
@@ -56,7 +56,7 @@ Minimal working `config.toml`:
 ```toml
 [server]
 host = "0.0.0.0"
-port = 8443
+port = 28443
 max_clients = 64
 max_streams_per_client = 512
 
@@ -95,17 +95,17 @@ chmod 600 /opt/tauricord/config.toml
 
 ```bash
 # ufw (Ubuntu/Debian)
-sudo ufw allow 8443/tcp
+sudo ufw allow 28443/tcp
 
 # firewalld (Fedora/RHEL)
-sudo firewall-cmd --permanent --add-port=8443/tcp
+sudo firewall-cmd --permanent --add-port=28443/tcp
 sudo firewall-cmd --reload
 ```
 
 Also open the port in your VPS provider's cloud firewall /
 security group if it has one. Windows: allow `tauricord-proxy.exe`
 through Windows Defender Firewall when prompted, or add an inbound
-rule for TCP 8443.
+rule for TCP 28443.
 
 ## Step 5 — Run it
 
@@ -118,7 +118,7 @@ Quick test in the foreground:
 You should see:
 
 ```
-INFO tauricord-proxy listening (TCPR, encrypted) addr=0.0.0.0:8443
+INFO tauricord-proxy listening (TCPR, encrypted) addr=0.0.0.0:28443
 ```
 
 Stop it with Ctrl-C (graceful shutdown), then install it as a
@@ -160,7 +160,7 @@ datagrams). Secrets are never logged.
 
 1. Open TauriCord and go to the **proxy** channel.
 2. Click **Add proxy**, enter a name, your server IP (or domain),
-   port `8443`, and the secret. Click **Test** — you should see an
+   port `28443`, and the secret. Click **Test** — you should see an
    authenticated round-trip time — then **Save proxy**.
 3. The proxy appears in your saved list with its ping. **Tap it**
    and a panel opens, like Telegram: press **Connect to proxy**.
@@ -176,7 +176,7 @@ connection.
 In the proxy panel, **Copy link** produces a link like:
 
 ```text
-tcpr://proxy?server=203.0.113.7&port=8443&secret=YOUR_SECRET&name=My%20VPS
+tcpr://proxy?server=203.0.113.7&port=28443&secret=YOUR_SECRET&name=My%20VPS
 ```
 
 Send it to someone you trust. In their TauriCord they paste it into

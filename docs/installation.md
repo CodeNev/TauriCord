@@ -40,14 +40,14 @@ cp config.example.toml config.toml
 nano config.toml                          # paste the secret, check the port
 
 # 3. Open the port in your firewall (example: ufw)
-sudo ufw allow 8443/tcp
+sudo ufw allow 28443/tcp
 
 # 4. Run it (use systemd for a permanent service, see below)
 ./tauricord-proxy --config config.toml
 ```
 
 Then in TauriCord → **Proxy Settings**: enable the proxy, enter the
-server IP (or domain), port `8443`, protocol **TCPR**, and the same
+server IP (or domain), port `28443`, protocol **TCPR**, and the same
 secret. Press **Test connection**, then **Save & apply**.
 
 ### systemd unit (recommended)
